@@ -1,0 +1,9 @@
+{
+  "tiers": ["fast", "full", "critical"],
+  "rules": [
+    {"glob": "docs/*", "tier": "fast"},
+    {"glob": "src/*", "tier": "full"},
+    {"glob": "src/auth/*", "tier": "critical"},
+    {"glob": ".github/*", "tier": "critical"}
+  ]
+}
