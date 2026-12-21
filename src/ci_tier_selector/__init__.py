@@ -72,7 +72,7 @@ def lane(repository: Path, base: str, policy: Policy) -> Lane:
         commit = _git(root, "rev-parse", "--verify", base + "^{commit}").strip()
         if commit != base.encode("ascii"):
             return Lane(policy.tiers[-1], (), "base is not a commit ID")
-        args = ("diff", "--no-ext-diff", "--name-only", "--no-renames", "-z")
+        args = ("diff", "--no-ext-diff", "--name-only", "--no-renames", "--ignore-submodules=none", "-z")
         diff = _git(root, *args, base, "HEAD", "--") + _git(root, *args, "HEAD", "--")
     except (OSError, subprocess.SubprocessError):
         return Lane(policy.tiers[-1], (), "Git diff unavailable")

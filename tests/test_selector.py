@@ -69,6 +69,31 @@ def test_rename_counts_old_path(repo, policy):
     assert result.paths == ("docs/new.py", "src/auth/old.py")
 
 
+@pytest.mark.parametrize("committed", [False, True])
+def test_submodule_bump_overrides_ignore_config(repo, policy, tmp_path, committed):
+    root, _ = repo
+    upstream = tmp_path / "upstream"
+    upstream.mkdir()
+    git(upstream, "init", "-q")
+    git(upstream, "-c", "user.name=Test", "-c", "user.email=test@example.invalid",
+        "commit", "-qm", "old", "--allow-empty")
+    path = "src/auth/dependency"
+    git(root, "-c", "protocol.file.allow=always", "submodule", "add", str(upstream), path)
+    git(root, "commit", "-qm", "add dependency")
+    base = git(root, "rev-parse", "HEAD")
+    git(root, "config", "diff.ignoreSubmodules", "all")
+    git(root, "config", f"submodule.{path}.ignore", "all")
+    git(root / path, "-c", "user.name=Test", "-c", "user.email=test@example.invalid",
+        "commit", "-qm", "new", "--allow-empty")
+    (root / "docs" / "one.md").write_text("edited")
+    if committed:
+        git(root, "add", "--", path, "docs/one.md")
+        git(root, "commit", "-qm", "update dependency")
+    result = lane(root, base, Policy.load(policy))
+    assert result.paths == ("docs/one.md", path)
+    assert result.tier == "critical"
+
+
 @pytest.mark.parametrize("base", ["", "HEAD", "0" * 40, None])
 def test_selection_errors_choose_maximum(repo, policy, base):
     root, actual_base = repo
