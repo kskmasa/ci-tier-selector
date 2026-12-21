@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ci-tier-selector"
+version = "0.1.0"
+description = "Select a CI lane from a Git diff and a path policy"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {file = "LICENSE"}
+
+[project.optional-dependencies]
+test = ["pytest>=8"]
+
+[project.scripts]
+ci-tier-selector = "ci_tier_selector:main"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
