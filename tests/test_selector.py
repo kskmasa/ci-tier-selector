@@ -94,6 +94,27 @@ def test_submodule_bump_overrides_ignore_config(repo, policy, tmp_path, committe
     assert result.tier == "critical"
 
 
+@pytest.mark.parametrize("tracked", [False, True])
+def test_submodule_worktree_ignores_only_untracked_files(repo, policy, tmp_path, tracked):
+    root, _ = repo
+    upstream = tmp_path / "upstream"
+    upstream.mkdir()
+    git(upstream, "init", "-q")
+    (upstream / "tracked").touch()
+    git(upstream, "add", "--", "tracked")
+    git(upstream, "-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "-qm", "base")
+    path = "src/auth/dependency"
+    git(root, "-c", "protocol.file.allow=always", "submodule", "add", str(upstream), path)
+    git(root, "commit", "-qm", "add dependency")
+    base = git(root, "rev-parse", "HEAD")
+    git(root, "config", "diff.ignoreSubmodules", "all")
+    (root / "docs" / "one.md").write_text("edited")
+    (root / path / ("tracked" if tracked else "untracked")).write_text("edited")
+    result = lane(root, base, Policy.load(policy))
+    assert result.paths == (("docs/one.md", path) if tracked else ("docs/one.md",))
+    assert result.tier == ("critical" if tracked else "fast")
+
+
 @pytest.mark.parametrize("base", ["", "HEAD", "0" * 40, None])
 def test_selection_errors_choose_maximum(repo, policy, base):
     root, actual_base = repo
